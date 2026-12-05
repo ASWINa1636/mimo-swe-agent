@@ -9,7 +9,7 @@ from agent.llm import CodingLLM
 from agent.retriever import RepositoryRetriever
 from agent.context_manager import ContextManager
 from agent.editor import CodeEditor
-
+from agent.adaptive_editor import try_exact_solve
 
 class CodingAgent:
 
@@ -342,6 +342,16 @@ Do not invent paths.
         print("[Agent] Selected:", self.selected_files)
 
         previous_diff = self.sandbox.get_diff()
+        adaptive_patch = try_exact_solve(
+            agent=self,
+            issue=issue,
+            feedback=feedback,
+            previous_diff=previous_diff
+        )
+
+        if adaptive_patch is not None:
+            return adaptive_patch
+        
         previous_patch = previous_diff[:2000]
 
         output_budget = self.llm.max_tokens

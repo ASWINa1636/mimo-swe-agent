@@ -32,7 +32,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-BENCHMARK_VERSION = "v4"
+BENCHMARK_VERSION = "v4-adaptive"
 
 DATASET_NAME = "Aswina1636/mimo-rl-curated-code"
 DATASET_CONFIG = "full"
