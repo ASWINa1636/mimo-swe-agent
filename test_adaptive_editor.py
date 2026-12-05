@@ -2,7 +2,7 @@
 import json
 import unittest
 from types import SimpleNamespace
-from agent.adaptive_editor import apply_exact_edits, try_exact_solve
+from agent.adaptive_editor import apply_exact_edits, try_exact_solve, pack_complete_files
 
 
 class Sandbox:
@@ -77,6 +77,37 @@ class Tests(unittest.TestCase):
         a,calls = self.make_agent(budget=1)
         self.assertIsNone(try_exact_solve(a,"fix issue","",""))
         self.assertEqual(calls,[])
+    def test_partial_pack(self):
+        self.s.files["b.py"] = "z = 3\n" * 500
+        a, calls = self.make_agent(budget=100)
+        self.assertEqual(try_exact_solve(a, "fix issue", "", ""), "mock diff")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual([block["file"] for block in a.last_blocks], ["a.py"])
+        self.assertNotIn(self.s.files["b.py"], calls[0])
+
+    def test_primary_too_large(self):
+        self.s.files["a.py"] = "x = 1\n" * 500
+        a, calls = self.make_agent(budget=100)
+        self.assertIsNone(try_exact_solve(a, "fix issue", "", ""))
+        self.assertEqual(calls, [])
+
+    def test_omitted_file_cannot_be_edited(self):
+        self.s.files["b.py"] = "z = 3\n" * 500
+        a, calls = self.make_agent(budget=100)
+        a.llm.generate = lambda *args, **kwargs: json.dumps([edit("b.py", "z = 3", "z = 4")])
+        before = self.s.files.copy()
+        with self.assertRaises(ValueError):
+            try_exact_solve(a, "fix issue", "", "")
+        self.assertEqual(self.s.files, before)
+
+    def test_pack_prioritizes_primary(self):
+        self.s.files["config.yml"] = "key: val\n" * 100
+        a, _ = self.make_agent(budget=100)
+        a.selected_files = ["config.yml", "a.py", "b.py"]
+        sources, omitted = pack_complete_files(a, 100)
+        self.assertEqual(list(sources), ["a.py", "b.py"])
+        self.assertEqual(omitted, ["config.yml"])
+
     def test_alternate(self):
         a,calls = self.make_agent(attempt=1)
         self.assertIsNone(try_exact_solve(a,"fix issue","",""))
