@@ -2,9 +2,11 @@
 
 **A repository-aware AI software engineering agent that converts a reported bug into a Docker-verified code patch.**
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) ![Status](https://img.shields.io/badge/Status-MVP-blue)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) ![Status](https://img.shields.io/badge/Status-MVP-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [Repository](https://github.com/ASWINa1636/mimo-swe-bench) · [Web demo (GitHub Pages)](https://aswina1636.github.io/mimo-swe-bench/) · [Example draft pull request](https://github.com/ASWINa1636/mimo-agent-demo/pull/2) · [Curated dataset](https://huggingface.co/datasets/Aswina1636/mimo-rl-curated-code)
+
+
 
 > **Version 1.3.2 | Local-first MVP.** The GitHub repository is published. The Pages link becomes available after deployment is enabled. Live execution requires a local Python backend, Docker and provider credentials. General-purpose dashboard PR publishing is experimental; a recovery-assisted draft PR has been successfully created on the demo repository.
 
@@ -487,3 +489,16 @@ The current MVP is sufficient for local, test-driven repair of small repositorie
 **A Aswin** — project developer. [GitHub profile](https://github.com/ASWINa1636)
 
 This project uses and builds on open-source tooling including Python, FastAPI, Docker, Git and EvalPlus, and relies on external model providers for cloud inference. The MiMo dataset is attributed to its original publishers. MiMo SWE Agent is an independent project, not an official XiaomiMiMo, SWE-bench, EvalPlus, NVIDIA, Groq or OpenRouter product. Respect the applicable licenses and terms of the upstream datasets, models and repositories. No project-wide license is asserted here; consult the repository's license file if one is added.
+
+## License
+
+The original MiMo SWE Agent source code is licensed
+under the MIT License.
+
+Copyright (c) 2026 Aswin A.
+
+See [LICENSE](LICENSE) for details.
+
+Third-party datasets, models, dependencies and source
+repositories remain subject to their respective licenses
+and terms of use.
