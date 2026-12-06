@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-049",
+  "split": "eval",
+  "category": "integration",
+  "family": "retry",
+  "difficulty": "integration",
+  "prompt": "The retries argument is the number of additional attempts after the initial call. Retry only TemporaryError, and return the first successful result.",
+  "source": {
+    "policy.py": "def attempts(count):\n    if type(count) is not int or count<1: raise ValueError('attempts')\n    return range(count)\n",
+    "errors.py": "class TemporaryError(Exception): pass\nclass PermanentError(Exception): pass\n",
+    "retry.py": "from policy import attempts\nfrom errors import TemporaryError\n\ndef call(operation,count):\n    last=None\n    for _ in attempts(count):\n        try: return operation()\n        except TemporaryError as exc: last=exc\n    raise last\n",
+    "client.py": "from retry import call\n\ndef fetch(operation,retries=2): return call(operation,retries)\n"
+  },
+  "public_test": "from client import fetch\ndef test_success(): assert fetch(lambda:'ok')=='ok'\n",
+  "hidden_test": "from client import fetch\nfrom errors import TemporaryError\ndef test_retry():\n    values=iter([False,True])\n    def op():\n        if not next(values): raise TemporaryError('try again')\n        return 'ok'\n    assert fetch(op,1)=='ok'\n",
+  "reference": {
+    "client.py": "from retry import call\n\ndef fetch(operation,retries=2): return call(operation,retries+1)\n"
+  }
+}

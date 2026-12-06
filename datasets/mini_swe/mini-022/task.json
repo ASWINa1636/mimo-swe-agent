@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-022",
+  "split": "eval",
+  "category": "integration",
+  "family": "shipping",
+  "difficulty": "integration",
+  "prompt": "Shipping charges are per started kilogram (positive integer grams). Round up, not down, and preserve zone rates.",
+  "source": {
+    "weights.py": "def grams(weight):\n    if weight <= 0: raise ValueError('weight')\n    return weight\n",
+    "zones.py": "def zone_rate(zone):\n    return {'local':2,'remote':5}[zone.lower()]\n",
+    "cost.py": "from weights import grams\nfrom zones import zone_rate\n\ndef quote(weight,zone):\n    return (grams(weight)//1000)*zone_rate(zone)\n",
+    "checkout.py": "from cost import quote\n\ndef checkout(amount,weight,zone):\n    return {'subtotal':amount,'shipping':quote(weight,zone),'total':amount+quote(weight,zone)}\n"
+  },
+  "public_test": "from checkout import checkout\ndef test_normal(): assert checkout(10,1000,'local')['total']==12\n",
+  "hidden_test": "from cost import quote\ndef test_partial(): assert quote(1,'local')==2 and quote(1001,'remote')==10\n",
+  "reference": {
+    "cost.py": "from weights import grams\nfrom zones import zone_rate\n\ndef quote(weight,zone):\n    return ((grams(weight)+999)//1000)*zone_rate(zone)\n"
+  }
+}

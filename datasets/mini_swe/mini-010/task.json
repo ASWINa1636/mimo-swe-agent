@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-010",
+  "split": "dev",
+  "category": "integration",
+  "family": "pagination",
+  "difficulty": "integration",
+  "prompt": "Search must match case-insensitive substrings using Unicode casefold before pagination; preserve row order.",
+  "source": {
+    "bounds.py": "def bounds(page,size):\n    if type(page) is not int or type(size) is not int or page < 1 or size < 1:\n        raise ValueError('invalid pagination')\n    return (page-1)*size, page*size\n",
+    "query.py": "def matching(rows, term):\n    return [r for r in rows if term in r]\n",
+    "paging.py": "from bounds import bounds\n\ndef paginate(rows,page,size):\n    start,end=bounds(page,size)\n    return {'items':rows[start:end], 'total':len(rows)}\n",
+    "api.py": "from query import matching\nfrom paging import paginate\n\ndef search(rows,term,page,size):\n    return paginate(matching(rows,term),page,size)\n"
+  },
+  "public_test": "from api import search\ndef test_first(): assert search(['apple','apricot'],'ap',1,1)=={'items':['apple'],'total':2}\n",
+  "hidden_test": "from api import search\ndef test_unicode(): assert search(['Stra\u00dfe','STRASSE','x'],'strasse',2,1)=={'items':['STRASSE'],'total':2}\n",
+  "reference": {
+    "query.py": "def matching(rows, term):\n    return [r for r in rows if term.casefold() in r.casefold()]\n"
+  }
+}

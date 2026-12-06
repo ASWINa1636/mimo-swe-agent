@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-015",
+  "split": "dev",
+  "category": "boundary",
+  "family": "etl",
+  "difficulty": "foundation",
+  "prompt": "Trim whitespace from record identifiers before aggregation. Keep amount conversion to integer.",
+  "source": {
+    "parse.py": "def parse(row):\n    return row['id'], int(row['amount'])\n",
+    "cleaner.py": "def clean(rows):\n    return [(key,amount) for key,amount in rows if key and amount >= 0]\n",
+    "aggregate.py": "def totals(rows):\n    result={}\n    for key,amount in rows: result[key]=result.get(key,0)+amount\n    return result\n",
+    "pipeline.py": "from parse import parse\nfrom cleaner import clean\nfrom aggregate import totals\n\ndef run(rows):\n    parsed=[]\n    for row in rows:\n        try: parsed.append(parse(row))\n        except (KeyError,ValueError,TypeError,AttributeError): continue\n    return totals(clean(parsed))\n"
+  },
+  "public_test": "from pipeline import run\ndef test_normal(): assert run([{'id':'a','amount':'3'}])=={'a':3}\n",
+  "hidden_test": "from pipeline import run\ndef test_trim(): assert run([{'id':' a ','amount':'2'},{'id':'a','amount':'3'}])=={'a':5}\n",
+  "reference": {
+    "parse.py": "def parse(row):\n    return row['id'].strip(), int(row['amount'])\n"
+  }
+}

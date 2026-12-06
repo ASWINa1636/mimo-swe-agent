@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-046",
+  "split": "eval",
+  "category": "integration",
+  "family": "deduplication",
+  "difficulty": "integration",
+  "prompt": "Exclude whitespace-only labels before deduplication. Preserve nonempty original strings and their order.",
+  "source": {
+    "keys.py": "def key(value): return value.strip().casefold()\n",
+    "unique.py": "from keys import key\n\ndef unique(values):\n    seen=set();result=[]\n    for value in values:\n        k=key(value)\n        if k not in seen: seen.add(k);result.append(value)\n    return result\n",
+    "filtering.py": "def nonblank(values): return [v for v in values if v]\n",
+    "service.py": "from unique import unique\nfrom filtering import nonblank\n\ndef labels(values): return unique(nonblank(values))\n"
+  },
+  "public_test": "from service import labels\ndef test_normal(): assert labels(['a','b'])==['a','b']\n",
+  "hidden_test": "from service import labels\ndef test_blank(): assert labels([' ','\t',' a ','A','b'])==[' a ','b']\n",
+  "reference": {
+    "filtering.py": "def nonblank(values): return [v for v in values if v.strip()]\n"
+  }
+}

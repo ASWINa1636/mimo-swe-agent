@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-026",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "metrics",
+  "difficulty": "multi-file",
+  "prompt": "Retain zero observations (discard only None) and report mean None for an empty sample list, including an empty window.",
+  "source": {
+    "samples.py": "def valid(values):\n    return [v for v in values if v]\n",
+    "stats.py": "def mean(values):\n    return sum(values)/len(values) if values else 0\n",
+    "window.py": "def recent(values,n):\n    if n < 0: raise ValueError('window')\n    return values[-n:] if n else []\n",
+    "monitor.py": "from samples import valid\nfrom stats import mean\nfrom window import recent\n\ndef report(values,n):\n    data=valid(recent(values,n))\n    return {'count':len(data),'mean':mean(data)}\n"
+  },
+  "public_test": "from monitor import report\ndef test_normal(): assert report([2,4],2)=={'count':2,'mean':3}\n",
+  "hidden_test": "from monitor import report\ndef test_report():\n    assert report([0,None,4],3)=={'count':2,'mean':2}\n    assert report([None],1)=={'count':0,'mean':None}\n    assert report([1],0)=={'count':0,'mean':None}\n",
+  "reference": {
+    "samples.py": "def valid(values):\n    return [v for v in values if v is not None]\n",
+    "stats.py": "def mean(values):\n    return sum(values)/len(values) if values else None\n"
+  }
+}

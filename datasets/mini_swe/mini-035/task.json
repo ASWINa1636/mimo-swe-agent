@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-035",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "job_queue",
+  "difficulty": "multi-file",
+  "prompt": "Process higher priorities first with FIFO ties, and remove jobs when taken so repeated calls never execute a job twice.",
+  "source": {
+    "priority.py": "def order_key(job): return (job['priority'],job['sequence'])\n",
+    "queue_store.py": "from priority import order_key\nclass Queue:\n    def __init__(self): self.jobs=[]; self.sequence=0\n    def put(self,name,priority):\n        self.jobs.append({'name':name,'priority':priority,'sequence':self.sequence});self.sequence+=1\n    def take(self):\n        if not self.jobs: return None\n        job=min(self.jobs,key=order_key);return job\n",
+    "worker.py": "def execute(queue,handler):\n    job=queue.take()\n    if job is None: return None\n    return handler(job['name'])\n",
+    "api.py": "from worker import execute\n\ndef run_once(queue): return execute(queue,lambda name:name.upper())\n"
+  },
+  "public_test": "from queue_store import Queue\nfrom api import run_once\ndef test_one():\n    q=Queue();q.put('a',1);assert run_once(q)=='A'\n",
+  "hidden_test": "from queue_store import Queue\nfrom api import run_once\ndef test_order():\n    q=Queue();q.put('low',1);q.put('first',5);q.put('second',5)\n    assert [run_once(q) for _ in range(4)]==['FIRST','SECOND','LOW',None]\n",
+  "reference": {
+    "priority.py": "def order_key(job): return (-job['priority'],job['sequence'])\n",
+    "queue_store.py": "from priority import order_key\nclass Queue:\n    def __init__(self): self.jobs=[]; self.sequence=0\n    def put(self,name,priority):\n        self.jobs.append({'name':name,'priority':priority,'sequence':self.sequence});self.sequence+=1\n    def take(self):\n        if not self.jobs: return None\n        job=min(self.jobs,key=order_key);self.jobs.remove(job);return job\n"
+  }
+}

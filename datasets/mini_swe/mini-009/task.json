@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-009",
+  "split": "dev",
+  "category": "boundary",
+  "family": "pagination",
+  "difficulty": "foundation",
+  "prompt": "bounds must reject non-integers (including bool), zero and negative page or size; use one-based page numbers.",
+  "source": {
+    "bounds.py": "def bounds(page,size):\n    if page < 1 or size < 1:\n        raise ValueError('invalid pagination')\n    return (page-1)*size, page*size\n",
+    "query.py": "def matching(rows, term):\n    return [r for r in rows if term.casefold() in r.casefold()]\n",
+    "paging.py": "from bounds import bounds\n\ndef paginate(rows,page,size):\n    start,end=bounds(page,size)\n    return {'items':rows[start:end], 'total':len(rows)}\n",
+    "api.py": "from query import matching\nfrom paging import paginate\n\ndef search(rows,term,page,size):\n    return paginate(matching(rows,term),page,size)\n"
+  },
+  "public_test": "from api import search\ndef test_first(): assert search(['apple','apricot'],'ap',1,1)=={'items':['apple'],'total':2}\n",
+  "hidden_test": "import pytest\nfrom bounds import bounds\n@pytest.mark.parametrize('p,s',[(True,2),(1,True),(1.5,2),(1,2.5),(0,1)])\ndef test_invalid(p,s):\n    with pytest.raises(ValueError): bounds(p,s)\ndef test_second(): assert bounds(2,3)==(3,6)\n",
+  "reference": {
+    "bounds.py": "def bounds(page,size):\n    if type(page) is not int or type(size) is not int or page < 1 or size < 1:\n        raise ValueError('invalid pagination')\n    return (page-1)*size, page*size\n"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-028",
+  "split": "eval",
+  "category": "integration",
+  "family": "permissions",
+  "difficulty": "integration",
+  "prompt": "Editors may update only their own records; admins may update any record. A rejected update must not mutate the record.",
+  "source": {
+    "roles.py": "def permissions(role):\n    return {'reader':{'read'},'editor':{'read','write'},'admin':{'read','write','delete'}}.get(role,set())\n",
+    "policy.py": "from roles import permissions\n\ndef allowed(roles,action):\n    return any(action in permissions(role) for role in roles)\n",
+    "records.py": "class Record:\n    def __init__(self,owner,value): self.owner=owner; self.value=value\n",
+    "service.py": "from policy import allowed\n\ndef update(record,user,roles,value):\n    if not allowed(roles,'write'): return False\n    record.value=value\n    return True\n"
+  },
+  "public_test": "from records import Record\nfrom service import update\ndef test_normal():\n    r=Record('u',1); assert update(r,'u',['editor'],2) and r.value==2\n",
+  "hidden_test": "from records import Record\nfrom service import update\ndef test_owner():\n    r=Record('a',1);assert update(r,'b',['editor'],2) is False and r.value==1\n    assert update(r,'b',['admin'],3) is True and r.value==3\n",
+  "reference": {
+    "service.py": "from policy import allowed\n\ndef update(record,user,roles,value):\n    if not allowed(roles,'write') or (user != record.owner and 'admin' not in roles): return False\n    record.value=value\n    return True\n"
+  }
+}

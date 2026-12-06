@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-021",
+  "split": "eval",
+  "category": "boundary",
+  "family": "shipping",
+  "difficulty": "foundation",
+  "prompt": "Reject zero and negative weights with ValueError; positive weights are unchanged.",
+  "source": {
+    "weights.py": "def grams(weight):\n    if weight < 0: raise ValueError('weight')\n    return weight\n",
+    "zones.py": "def zone_rate(zone):\n    return {'local':2,'remote':5}[zone.lower()]\n",
+    "cost.py": "from weights import grams\nfrom zones import zone_rate\n\ndef quote(weight,zone):\n    return ((grams(weight)+999)//1000)*zone_rate(zone)\n",
+    "checkout.py": "from cost import quote\n\ndef checkout(amount,weight,zone):\n    return {'subtotal':amount,'shipping':quote(weight,zone),'total':amount+quote(weight,zone)}\n"
+  },
+  "public_test": "from checkout import checkout\ndef test_normal(): assert checkout(10,1000,'local')['total']==12\n",
+  "hidden_test": "import pytest\nfrom weights import grams\ndef test_zero():\n    with pytest.raises(ValueError): grams(0)\n",
+  "reference": {
+    "weights.py": "def grams(weight):\n    if weight <= 0: raise ValueError('weight')\n    return weight\n"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-042",
+  "split": "eval",
+  "category": "boundary",
+  "family": "configuration",
+  "difficulty": "foundation",
+  "prompt": "Parse debug string values true/false and 1/0 case-insensitively; reject other strings; preserve bool values.",
+  "source": {
+    "defaults.py": "DEFAULTS={'port':8080,'debug':False,'host':'localhost'}\n",
+    "convert.py": "def boolean(value):\n    if isinstance(value,bool): return value\n    if value.lower() in ('true','1'): return True\n    if value.lower() in ('false',): return False\n    raise ValueError('debug')\n",
+    "merge.py": "from defaults import DEFAULTS\n\ndef merge(file,env): return {**DEFAULTS,**file,**env}\n",
+    "config.py": "from convert import boolean\nfrom merge import merge\n\ndef load(file,env):\n    result=merge(file,env);result['port']=int(result['port']);result['debug']=boolean(result['debug'])\n    if not 1<=result['port']<=65535: raise ValueError('port')\n    return result\n"
+  },
+  "public_test": "from config import load\ndef test_default(): assert load({}, {})=={'port':8080,'debug':False,'host':'localhost'}\n",
+  "hidden_test": "import pytest\nfrom convert import boolean\ndef test_values():\n    assert boolean('0') is False and boolean('TRUE') is True\n    with pytest.raises(ValueError): boolean('maybe')\n",
+  "reference": {
+    "convert.py": "def boolean(value):\n    if isinstance(value,bool): return value\n    if value.lower() in ('true','1'): return True\n    if value.lower() in ('false','0'): return False\n    raise ValueError('debug')\n"
+  }
+}

@@ -1,5 +1,6 @@
 
 import os
+import ast
 import json
 import re
 
@@ -102,6 +103,43 @@ class ContextManager:
         if self.block_cost([full_block]) <= budget:
             return [full_block]
 
+        # Prioritize complete implementation bodies of explicitly named Python
+        # functions, before broad keyword search. Keep original line coordinates.
+        named_blocks = []
+        named_regions = set()
+        if path.endswith('.py'):
+            try:
+                tree = ast.parse(content)
+            except (SyntaxError, ValueError, RecursionError):
+                tree = None
+            if tree is not None:
+                symbols = set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', issue))
+                nodes = sorted((node for node in ast.walk(tree)
+                                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                and node.name in symbols), key=lambda node: node.lineno)
+                # Cover every named function before adding optional docstrings.
+                for node in nodes:
+                    start, end = node.lineno - 1, node.end_lineno
+                    first = node.body[0]
+                    doc = (isinstance(first, ast.Expr) and
+                           isinstance(first.value, ast.Constant) and
+                           isinstance(first.value.value, str) and len(node.body) > 1
+                           and first.lineno > node.lineno)
+                    spans = [(start, end)]
+                    if doc:
+                        compact = [(start, first.lineno - 1), (node.body[1].lineno - 1, end)]
+                        # Use compact spans first, to leave room for other symbols.
+                        spans = [(a, b) for a, b in compact if a < b]
+                    region = {i for a, b in spans for i in range(a, b)}
+                    if region & named_regions:
+                        continue
+                    additions = [self.make_block(path, lines, a, b) for a, b in spans]
+                    if additions and self.block_cost(named_blocks + additions) <= budget:
+                        named_blocks.extend(additions)
+                        named_regions.update(region)
+                if named_blocks:
+                    print(f"[Context] Explicit symbol priority: {len(named_blocks)} blocks in {path}")
+
         keywords = self.retriever.extract_keywords(
             issue
         )
@@ -164,8 +202,8 @@ class ContextManager:
         # Include imports and declarations as a candidate.
         centers = centers[:2] + [0] + centers[2:]
 
-        blocks = []
-        occupied = set()
+        blocks = list(named_blocks)
+        occupied = set(named_regions)
 
         for center in centers[:40]:
 
@@ -307,6 +345,16 @@ class ContextManager:
                     int(remaining * 0.55)
                 )
             )
+
+            if path.endswith('.py'):
+                try:
+                    tree = ast.parse(content)
+                    names = set(re.findall(r'\b[A-Za-z_][A-Za-z0-9_]*\b', issue))
+                    if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name in names
+                           for n in ast.walk(tree)):
+                        snippet_budget = allocation
+                except (SyntaxError, ValueError, RecursionError):
+                    pass
 
             selected = self.extract_blocks(
                 path=path,

@@ -7,3 +7,28 @@ results/
 *.npy
 *.zip
 *.log
+.env.*
+!.env.example
+data/*.sqlite3
+data/*.sqlite3-wal
+data/*.sqlite3-shm
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Local runtime files
+/data/
+/results/
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.parquet
+*.npy
+*.zip
+
+# Temporary recovery scripts
+recover_demo_pr.py

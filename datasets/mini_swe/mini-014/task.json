@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-014",
+  "split": "dev",
+  "category": "multi-file",
+  "family": "sessions",
+  "difficulty": "multi-file",
+  "prompt": "Fix session expiry at the exact deadline and revocation: revoke must remove the digest-keyed session, be idempotent, and leave unrelated tokens unchanged.",
+  "source": {
+    "clock.py": "def expired(now, deadline):\n    return now > deadline\n",
+    "tokens.py": "import hashlib\n\ndef digest(token):\n    return hashlib.sha256(token.encode()).hexdigest()\n",
+    "store.py": "from tokens import digest\nclass Sessions:\n    def __init__(self): self.rows={}\n    def add(self,token,user,deadline): self.rows[digest(token)]=(user,deadline)\n    def get(self,token): return self.rows.get(digest(token))\n    def revoke(self,token): self.rows.pop(token,None)\n",
+    "service.py": "from clock import expired\n\ndef authenticate(store,token,now):\n    row=store.get(token)\n    if row is None: return None\n    user,deadline=row\n    if expired(now,deadline):\n        store.revoke(token)\n        return None\n    return user\n"
+  },
+  "public_test": "from store import Sessions\nfrom service import authenticate\ndef test_active():\n    s=Sessions(); s.add('abc','u',10)\n    assert authenticate(s,'abc',1)=='u'\n",
+  "hidden_test": "from store import Sessions\nfrom service import authenticate\ndef test_revoke():\n    s=Sessions();s.add('a','u',10);s.add('b','v',20)\n    assert authenticate(s,'a',10) is None and s.get('a') is None\n    s.revoke('b');s.revoke('b');assert s.get('b') is None\n",
+  "reference": {
+    "clock.py": "def expired(now, deadline):\n    return now >= deadline\n",
+    "store.py": "from tokens import digest\nclass Sessions:\n    def __init__(self): self.rows={}\n    def add(self,token,user,deadline): self.rows[digest(token)]=(user,deadline)\n    def get(self,token): return self.rows.get(digest(token))\n    def revoke(self,token): self.rows.pop(digest(token),None)\n"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-019",
+  "split": "dev",
+  "category": "integration",
+  "family": "routing",
+  "difficulty": "integration",
+  "prompt": "Dispatch unknown routes to a 404 response rather than attempting to call a missing handler.",
+  "source": {
+    "normalize.py": "def path_key(path):\n    return '/' + path.strip('/').lower()\n",
+    "routes.py": "from normalize import path_key\nclass Routes:\n    def __init__(self): self.handlers={}\n    def add(self,method,path,handler): self.handlers[(method.upper(),path_key(path))]=handler\n    def find(self,method,path): return self.handlers.get((method.upper(),path_key(path)))\n",
+    "response.py": "def missing(): return (404, 'not found')\n",
+    "dispatch.py": "from response import missing\n\ndef dispatch(routes,method,path):\n    handler=routes.find(method,path)\n    return handler()\n"
+  },
+  "public_test": "from routes import Routes\nfrom dispatch import dispatch\ndef test_normal():\n    r=Routes();r.add('GET','/home',lambda:(200,'home'))\n    assert dispatch(r,'GET','/home')==(200,'home')\n",
+  "hidden_test": "from routes import Routes\nfrom dispatch import dispatch\ndef test_missing(): assert dispatch(Routes(),'GET','/unknown')==(404,'not found')\n",
+  "reference": {
+    "dispatch.py": "from response import missing\n\ndef dispatch(routes,method,path):\n    handler=routes.find(method,path)\n    return missing() if handler is None else handler()\n"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-020",
+  "split": "dev",
+  "category": "multi-file",
+  "family": "routing",
+  "difficulty": "multi-file",
+  "prompt": "Route lookup must normalize HTTP method case as registration does, and unknown paths must return status 404 (not 500). Preserve registered route responses.",
+  "source": {
+    "normalize.py": "def path_key(path):\n    return '/' + path.strip('/').lower()\n",
+    "routes.py": "from normalize import path_key\nclass Routes:\n    def __init__(self): self.handlers={}\n    def add(self,method,path,handler): self.handlers[(method.upper(),path_key(path))]=handler\n    def find(self,method,path): return self.handlers.get((method,path_key(path)))\n",
+    "response.py": "def missing(): return (500, 'not found')\n",
+    "dispatch.py": "from response import missing\n\ndef dispatch(routes,method,path):\n    handler=routes.find(method,path)\n    return missing() if handler is None else handler()\n"
+  },
+  "public_test": "from routes import Routes\nfrom dispatch import dispatch\ndef test_normal():\n    r=Routes();r.add('GET','/home',lambda:(200,'home'))\n    assert dispatch(r,'GET','/home')==(200,'home')\n",
+  "hidden_test": "from routes import Routes\nfrom dispatch import dispatch\ndef test_methods():\n    r=Routes();r.add('get','home',lambda:(200,'ok'))\n    assert dispatch(r,'get','/HOME')==(200,'ok')\n    assert dispatch(r,'POST','home')==(404,'not found')\n",
+  "reference": {
+    "routes.py": "from normalize import path_key\nclass Routes:\n    def __init__(self): self.handlers={}\n    def add(self,method,path,handler): self.handlers[(method.upper(),path_key(path))]=handler\n    def find(self,method,path): return self.handlers.get((method.upper(),path_key(path)))\n",
+    "response.py": "def missing(): return (404, 'not found')\n"
+  }
+}

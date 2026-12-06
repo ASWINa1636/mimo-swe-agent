@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-023",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "shipping",
+  "difficulty": "multi-file",
+  "prompt": "Accept zone names without case sensitivity and charge per started kilogram, including parcels lighter than one kg. Keep unknown zone KeyError.",
+  "source": {
+    "weights.py": "def grams(weight):\n    if weight <= 0: raise ValueError('weight')\n    return weight\n",
+    "zones.py": "def zone_rate(zone):\n    return {'local':2,'remote':5}[zone]\n",
+    "cost.py": "from weights import grams\nfrom zones import zone_rate\n\ndef quote(weight,zone):\n    return (grams(weight)//1000)*zone_rate(zone)\n",
+    "checkout.py": "from cost import quote\n\ndef checkout(amount,weight,zone):\n    return {'subtotal':amount,'shipping':quote(weight,zone),'total':amount+quote(weight,zone)}\n"
+  },
+  "public_test": "from checkout import checkout\ndef test_normal(): assert checkout(10,1000,'local')['total']==12\n",
+  "hidden_test": "import pytest\nfrom checkout import checkout\nfrom cost import quote\ndef test_quote(): assert checkout(20,1501,'REMOTE')=={'subtotal':20,'shipping':10,'total':30}\ndef test_unknown():\n    with pytest.raises(KeyError): quote(1,'other')\n",
+  "reference": {
+    "zones.py": "def zone_rate(zone):\n    return {'local':2,'remote':5}[zone.lower()]\n",
+    "cost.py": "from weights import grams\nfrom zones import zone_rate\n\ndef quote(weight,zone):\n    return ((grams(weight)+999)//1000)*zone_rate(zone)\n"
+  }
+}

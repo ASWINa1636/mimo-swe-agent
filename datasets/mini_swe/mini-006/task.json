@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-006",
+  "split": "dev",
+  "category": "boundary",
+  "family": "billing",
+  "difficulty": "foundation",
+  "prompt": "Reject negative prices and non-positive quantities in line_total; valid integer-cent prices, including zero, must work.",
+  "source": {
+    "pricing.py": "def line_total(price, quantity):\n    if price < 0:\n        raise ValueError('invalid line')\n    return price * quantity\n",
+    "discount.py": "def apply_discount(total, percent):\n    if not 0 <= percent <= 100:\n        raise ValueError('invalid discount')\n    return total - total * percent // 100\n",
+    "invoice.py": "from pricing import line_total\nfrom discount import apply_discount\nfrom tax import tax_amount\n\ndef invoice(lines, percent=0, rate=0):\n    subtotal = sum(line_total(p, q) for p, q in lines)\n    net = apply_discount(subtotal, percent)\n    return {'net': net, 'tax': tax_amount(net, rate), 'total': net + tax_amount(net, rate)}\n",
+    "tax.py": "def tax_amount(net, rate):\n    return net * rate // 100\n"
+  },
+  "public_test": "from invoice import invoice\ndef test_regular():\n    assert invoice([(100, 2)], 0, 0)['total'] == 200\n",
+  "hidden_test": "import pytest\nfrom pricing import line_total\n@pytest.mark.parametrize('p,q', [(1,0),(1,-2),(-1,2)])\ndef test_invalid(p,q):\n    with pytest.raises(ValueError): line_total(p,q)\ndef test_free(): assert line_total(0,2)==0\n",
+  "reference": {
+    "pricing.py": "def line_total(price, quantity):\n    if price < 0 or quantity <= 0:\n        raise ValueError('invalid line')\n    return price * quantity\n"
+  }
+}

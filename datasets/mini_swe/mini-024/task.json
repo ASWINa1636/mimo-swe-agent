@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-024",
+  "split": "eval",
+  "category": "boundary",
+  "family": "metrics",
+  "difficulty": "foundation",
+  "prompt": "A zero-sized window returns an empty list, not the entire input. Negative sizes raise ValueError.",
+  "source": {
+    "samples.py": "def valid(values):\n    return [v for v in values if v is not None]\n",
+    "stats.py": "def mean(values):\n    return sum(values)/len(values) if values else None\n",
+    "window.py": "def recent(values,n):\n    if n < 0: raise ValueError('window')\n    return values[-n:]\n",
+    "monitor.py": "from samples import valid\nfrom stats import mean\nfrom window import recent\n\ndef report(values,n):\n    data=valid(recent(values,n))\n    return {'count':len(data),'mean':mean(data)}\n"
+  },
+  "public_test": "from monitor import report\ndef test_normal(): assert report([2,4],2)=={'count':2,'mean':3}\n",
+  "hidden_test": "import pytest\nfrom window import recent\ndef test_zero(): assert recent([1,2],0)==[]\ndef test_negative():\n    with pytest.raises(ValueError): recent([1],-1)\n",
+  "reference": {
+    "window.py": "def recent(values,n):\n    if n < 0: raise ValueError('window')\n    return values[-n:] if n else []\n"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-045",
+  "split": "eval",
+  "category": "boundary",
+  "family": "deduplication",
+  "difficulty": "foundation",
+  "prompt": "Normalize label keys with trimming and Unicode casefold, preserving original output values.",
+  "source": {
+    "keys.py": "def key(value): return value.strip().lower()\n",
+    "unique.py": "from keys import key\n\ndef unique(values):\n    seen=set();result=[]\n    for value in values:\n        k=key(value)\n        if k not in seen: seen.add(k);result.append(value)\n    return result\n",
+    "filtering.py": "def nonblank(values): return [v for v in values if v.strip()]\n",
+    "service.py": "from unique import unique\nfrom filtering import nonblank\n\ndef labels(values): return unique(nonblank(values))\n"
+  },
+  "public_test": "from service import labels\ndef test_normal(): assert labels(['a','b'])==['a','b']\n",
+  "hidden_test": "from service import labels\ndef test_unicode(): assert labels(['Stra\u00dfe','STRASSE','x'])==['Stra\u00dfe','x']\n",
+  "reference": {
+    "keys.py": "def key(value): return value.strip().casefold()\n"
+  }
+}

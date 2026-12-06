@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-044",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "configuration",
+  "difficulty": "multi-file",
+  "prompt": "Make environment values override file values and reject ports outside 1..65535 inclusive after integer conversion.",
+  "source": {
+    "defaults.py": "DEFAULTS={'port':8080,'debug':False,'host':'localhost'}\n",
+    "convert.py": "def boolean(value):\n    if isinstance(value,bool): return value\n    if value.lower() in ('true','1'): return True\n    if value.lower() in ('false','0'): return False\n    raise ValueError('debug')\n",
+    "merge.py": "from defaults import DEFAULTS\n\ndef merge(file,env): return {**DEFAULTS,**env,**file}\n",
+    "config.py": "from convert import boolean\nfrom merge import merge\n\ndef load(file,env):\n    result=merge(file,env);result['port']=int(result['port']);result['debug']=boolean(result['debug'])\n    if not 0<=result['port']<=65536: raise ValueError('port')\n    return result\n"
+  },
+  "public_test": "from config import load\ndef test_default(): assert load({}, {})=={'port':8080,'debug':False,'host':'localhost'}\n",
+  "hidden_test": "import pytest\nfrom config import load\ndef test_config():\n    assert load({'port':3},{'port':'4'})['port']==4\n    for p in [0,65536]:\n        with pytest.raises(ValueError): load({'port':p},{})\n",
+  "reference": {
+    "merge.py": "from defaults import DEFAULTS\n\ndef merge(file,env): return {**DEFAULTS,**file,**env}\n",
+    "config.py": "from convert import boolean\nfrom merge import merge\n\ndef load(file,env):\n    result=merge(file,env);result['port']=int(result['port']);result['debug']=boolean(result['debug'])\n    if not 1<=result['port']<=65535: raise ValueError('port')\n    return result\n"
+  }
+}

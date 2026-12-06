@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-038",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "currency_ledger",
+  "difficulty": "multi-file",
+  "prompt": "Debit must reject insufficient funds without mutation, and transfer must reject same-account transfers without creating journal entries.",
+  "source": {
+    "money.py": "def valid_amount(cents): return type(cents) is int and cents>0\n",
+    "accounts.py": "class Accounts:\n    def __init__(self,balances): self.balances=dict(balances)\n    def exists(self,key): return key in self.balances\n    def debit(self,key,amount):\n        if False: return False\n        self.balances[key]-=amount;return True\n    def credit(self,key,amount): self.balances[key]+=amount\n",
+    "journal.py": "class Journal:\n    def __init__(self): self.entries=[]\n    def append(self,src,dst,amount): self.entries.append((src,dst,amount))\n",
+    "transfer.py": "from money import valid_amount\n\ndef transfer(accounts,journal,src,dst,amount):\n    if not valid_amount(amount) or not accounts.exists(src) or not accounts.exists(dst): return False\n    if not accounts.debit(src,amount): return False\n    accounts.credit(dst,amount);journal.append(src,dst,amount);return True\n"
+  },
+  "public_test": "from accounts import Accounts\nfrom journal import Journal\nfrom transfer import transfer\ndef test_success():\n    a=Accounts({'a':5,'b':0});j=Journal();assert transfer(a,j,'a','b',2);assert a.balances=={'a':3,'b':2}\n",
+  "hidden_test": "from accounts import Accounts\nfrom journal import Journal\nfrom transfer import transfer\ndef test_rejections():\n    a=Accounts({'a':5,'b':0});j=Journal();assert not transfer(a,j,'a','b',6);assert not transfer(a,j,'a','a',1)\n    assert a.balances=={'a':5,'b':0} and j.entries==[]\n",
+  "reference": {
+    "accounts.py": "class Accounts:\n    def __init__(self,balances): self.balances=dict(balances)\n    def exists(self,key): return key in self.balances\n    def debit(self,key,amount):\n        if self.balances[key]<amount: return False\n        self.balances[key]-=amount;return True\n    def credit(self,key,amount): self.balances[key]+=amount\n",
+    "transfer.py": "from money import valid_amount\n\ndef transfer(accounts,journal,src,dst,amount):\n    if not valid_amount(amount) or src==dst or not accounts.exists(src) or not accounts.exists(dst): return False\n    if not accounts.debit(src,amount): return False\n    accounts.credit(dst,amount);journal.append(src,dst,amount);return True\n"
+  }
+}

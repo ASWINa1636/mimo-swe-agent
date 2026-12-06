@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-050",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "retry",
+  "difficulty": "multi-file",
+  "prompt": "Retry TemporaryError only, never PermanentError, and interpret retries as additional attempts. After exhausting attempts re-raise the last TemporaryError.",
+  "source": {
+    "policy.py": "def attempts(count):\n    if type(count) is not int or count<1: raise ValueError('attempts')\n    return range(count)\n",
+    "errors.py": "class TemporaryError(Exception): pass\nclass PermanentError(Exception): pass\n",
+    "retry.py": "from policy import attempts\nfrom errors import TemporaryError\n\ndef call(operation,count):\n    last=None\n    for _ in attempts(count):\n        try: return operation()\n        except Exception as exc: last=exc\n    raise last\n",
+    "client.py": "from retry import call\n\ndef fetch(operation,retries=2): return call(operation,retries)\n"
+  },
+  "public_test": "from client import fetch\ndef test_success(): assert fetch(lambda:'ok')=='ok'\n",
+  "hidden_test": "import pytest\nfrom client import fetch\nfrom errors import TemporaryError,PermanentError\ndef test_permanent():\n    calls=[]\n    def op(): calls.append(1);raise PermanentError('stop')\n    with pytest.raises(PermanentError): fetch(op,3)\n    assert len(calls)==1\ndef test_exhaustion():\n    calls=[]\n    def op(): calls.append(1);raise TemporaryError(str(len(calls)))\n    with pytest.raises(TemporaryError,match='3'): fetch(op,2)\n    assert len(calls)==3\n",
+  "reference": {
+    "retry.py": "from policy import attempts\nfrom errors import TemporaryError\n\ndef call(operation,count):\n    last=None\n    for _ in attempts(count):\n        try: return operation()\n        except TemporaryError as exc: last=exc\n    raise last\n",
+    "client.py": "from retry import call\n\ndef fetch(operation,retries=2): return call(operation,retries+1)\n"
+  }
+}

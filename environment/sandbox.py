@@ -242,6 +242,17 @@ class DockerSandbox:
                 "Git metadata cannot be modified"
             )
 
+        # Preserve executable bits on tracked regular files, avoiding mode-only diffs.
+        mode = 0o644
+        result = self.execute(["git", "ls-files", "--stage", "--", path])
+        if result["exit_code"] != 0:
+            raise RuntimeError("Unable to inspect Git file mode")
+        entry = result["output"].splitlines()
+        if entry:
+            if len(entry) != 1 or entry[0].split()[0] not in {"100644", "100755"}:
+                raise ValueError("Only regular tracked files can be overwritten")
+            mode = 0o755 if entry[0].startswith("100755 ") else 0o644
+
         data = content.encode("utf-8")
 
         buffer = io.BytesIO()
@@ -256,7 +267,7 @@ class DockerSandbox:
             )
 
             info.size = len(data)
-            info.mode = 0o644
+            info.mode = mode
 
             archive.addfile(
                 info,

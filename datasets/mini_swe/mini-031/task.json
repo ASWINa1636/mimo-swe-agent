@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-031",
+  "split": "eval",
+  "category": "integration",
+  "family": "reservations",
+  "difficulty": "integration",
+  "prompt": "Room bookings conflict only with existing slots for the same room; preserve independent room availability.",
+  "source": {
+    "interval.py": "def overlaps(a,b):\n    return a[0]<b[1] and b[0]<a[1]\n",
+    "calendar_store.py": "class Calendar:\n    def __init__(self): self.entries=[]\n    def add(self,room,start,end): self.entries.append((room,start,end))\n    def slots(self,room): return [(a,b) for r,a,b in self.entries]\n",
+    "validation.py": "def valid(start,end): return start < end\n",
+    "booking.py": "from interval import overlaps\nfrom validation import valid\n\ndef book(calendar,room,start,end):\n    if not valid(start,end) or any(overlaps((start,end),x) for x in calendar.slots(room)): return False\n    calendar.add(room,start,end)\n    return True\n"
+  },
+  "public_test": "from calendar_store import Calendar\nfrom booking import book\ndef test_normal():\n    c=Calendar();assert book(c,'a',1,2);assert book(c,'a',3,4)\n",
+  "hidden_test": "from calendar_store import Calendar\nfrom booking import book\ndef test_rooms():\n    c=Calendar();assert book(c,'a',1,3);assert book(c,'b',2,4);assert not book(c,'a',2,4)\n",
+  "reference": {
+    "calendar_store.py": "class Calendar:\n    def __init__(self): self.entries=[]\n    def add(self,room,start,end): self.entries.append((room,start,end))\n    def slots(self,room): return [(a,b) for r,a,b in self.entries if r==room]\n"
+  }
+}

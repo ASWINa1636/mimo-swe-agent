@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-048",
+  "split": "eval",
+  "category": "boundary",
+  "family": "retry",
+  "difficulty": "foundation",
+  "prompt": "Reject invalid attempt counts (zero, negative, bool and non-integers) before invoking an operation.",
+  "source": {
+    "policy.py": "def attempts(count):\n    if count<1: raise ValueError('attempts')\n    return range(count)\n",
+    "errors.py": "class TemporaryError(Exception): pass\nclass PermanentError(Exception): pass\n",
+    "retry.py": "from policy import attempts\nfrom errors import TemporaryError\n\ndef call(operation,count):\n    last=None\n    for _ in attempts(count):\n        try: return operation()\n        except TemporaryError as exc: last=exc\n    raise last\n",
+    "client.py": "from retry import call\n\ndef fetch(operation,retries=2): return call(operation,retries+1)\n"
+  },
+  "public_test": "from client import fetch\ndef test_success(): assert fetch(lambda:'ok')=='ok'\n",
+  "hidden_test": "import pytest\nfrom policy import attempts\n@pytest.mark.parametrize('n',[True,1.2,0,-1])\ndef test_invalid(n):\n    with pytest.raises(ValueError): attempts(n)\n",
+  "reference": {
+    "policy.py": "def attempts(count):\n    if type(count) is not int or count<1: raise ValueError('attempts')\n    return range(count)\n"
+  }
+}

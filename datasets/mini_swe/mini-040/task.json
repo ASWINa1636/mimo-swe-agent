@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-040",
+  "split": "eval",
+  "category": "integration",
+  "family": "graph",
+  "difficulty": "integration",
+  "prompt": "Reachability must exclude the start node and include nodes at exactly the distance limit; preserve breadth-first discovery order.",
+  "source": {
+    "graph_store.py": "class Graph:\n    def __init__(self): self.edges={}\n    def connect(self,a,b): self.edges.setdefault(a,[]).append(b)\n    def neighbors(self,node): return self.edges.get(node,[])\n",
+    "traversal.py": "from collections import deque\n\ndef distances(graph,start):\n    seen={start:0};queue=deque([start])\n    while queue:\n        node=queue.popleft()\n        for nxt in graph.neighbors(node):\n            if nxt not in seen:\n                seen[nxt]=seen[node]+1;queue.append(nxt)\n    return seen\n",
+    "filters.py": "def within(mapping,limit): return [node for node,d in mapping.items() if 0<d<limit]\n",
+    "service.py": "from traversal import distances\nfrom filters import within\n\ndef reachable(graph,start,limit): return within(distances(graph,start),limit)\n"
+  },
+  "public_test": "from graph_store import Graph\ndef test_connect():\n    g=Graph();g.connect(\"a\",\"b\");assert g.neighbors(\"a\")==[\"b\"]\n",
+  "hidden_test": "from graph_store import Graph\nfrom service import reachable\ndef test_limit():\n    g=Graph();g.connect('a','b');g.connect('b','c');assert reachable(g,'a',2)==['b','c'];assert reachable(g,'a',0)==[]\n",
+  "reference": {
+    "filters.py": "def within(mapping,limit): return [node for node,d in mapping.items() if 0<d<=limit]\n"
+  }
+}

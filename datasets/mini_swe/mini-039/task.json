@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-039",
+  "split": "eval",
+  "category": "boundary",
+  "family": "graph",
+  "difficulty": "foundation",
+  "prompt": "Unknown nodes have no outgoing neighbors; return an empty list rather than an exception.",
+  "source": {
+    "graph_store.py": "class Graph:\n    def __init__(self): self.edges={}\n    def connect(self,a,b): self.edges.setdefault(a,[]).append(b)\n    def neighbors(self,node): return self.edges[node]\n",
+    "traversal.py": "from collections import deque\n\ndef distances(graph,start):\n    seen={start:0};queue=deque([start])\n    while queue:\n        node=queue.popleft()\n        for nxt in graph.neighbors(node):\n            if nxt not in seen:\n                seen[nxt]=seen[node]+1;queue.append(nxt)\n    return seen\n",
+    "filters.py": "def within(mapping,limit): return [node for node,d in mapping.items() if 0<d<=limit]\n",
+    "service.py": "from traversal import distances\nfrom filters import within\n\ndef reachable(graph,start,limit): return within(distances(graph,start),limit)\n"
+  },
+  "public_test": "from graph_store import Graph\ndef test_connect():\n    g=Graph();g.connect(\"a\",\"b\");assert g.neighbors(\"a\")==[\"b\"]\n",
+  "hidden_test": "from graph_store import Graph\ndef test_missing(): assert Graph().neighbors('x')==[]\n",
+  "reference": {
+    "graph_store.py": "class Graph:\n    def __init__(self): self.edges={}\n    def connect(self,a,b): self.edges.setdefault(a,[]).append(b)\n    def neighbors(self,node): return self.edges.get(node,[])\n"
+  }
+}

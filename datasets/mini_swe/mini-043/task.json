@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-043",
+  "split": "eval",
+  "category": "integration",
+  "family": "configuration",
+  "difficulty": "integration",
+  "prompt": "Configuration precedence must be environment > file > defaults, with port converted to integer.",
+  "source": {
+    "defaults.py": "DEFAULTS={'port':8080,'debug':False,'host':'localhost'}\n",
+    "convert.py": "def boolean(value):\n    if isinstance(value,bool): return value\n    if value.lower() in ('true','1'): return True\n    if value.lower() in ('false','0'): return False\n    raise ValueError('debug')\n",
+    "merge.py": "from defaults import DEFAULTS\n\ndef merge(file,env): return {**DEFAULTS,**env,**file}\n",
+    "config.py": "from convert import boolean\nfrom merge import merge\n\ndef load(file,env):\n    result=merge(file,env);result['port']=int(result['port']);result['debug']=boolean(result['debug'])\n    if not 1<=result['port']<=65535: raise ValueError('port')\n    return result\n"
+  },
+  "public_test": "from config import load\ndef test_default(): assert load({}, {})=={'port':8080,'debug':False,'host':'localhost'}\n",
+  "hidden_test": "from config import load\ndef test_precedence(): assert load({'port':'9000','host':'file'},{'port':'42'})=={'port':42,'host':'file','debug':False}\n",
+  "reference": {
+    "merge.py": "from defaults import DEFAULTS\n\ndef merge(file,env): return {**DEFAULTS,**file,**env}\n"
+  }
+}

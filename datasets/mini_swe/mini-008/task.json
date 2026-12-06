@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-008",
+  "split": "dev",
+  "category": "multi-file",
+  "family": "billing",
+  "difficulty": "multi-file",
+  "prompt": "Fix discount validation (0 through 100 inclusive) and invoice arithmetic: discount is applied before tax; tax and total must use the net. Keep integer-cent floor rounding.",
+  "source": {
+    "pricing.py": "def line_total(price, quantity):\n    if price < 0 or quantity <= 0:\n        raise ValueError('invalid line')\n    return price * quantity\n",
+    "discount.py": "def apply_discount(total, percent):\n    if percent < 0:\n        raise ValueError('invalid discount')\n    return total - total * percent // 100\n",
+    "invoice.py": "from pricing import line_total\nfrom discount import apply_discount\nfrom tax import tax_amount\n\ndef invoice(lines, percent=0, rate=0):\n    subtotal = sum(line_total(p, q) for p, q in lines)\n    net = apply_discount(subtotal, percent)\n    return {'net': net, 'tax': tax_amount(net, rate), 'total': subtotal + tax_amount(net, rate)}\n",
+    "tax.py": "def tax_amount(net, rate):\n    return net * rate // 100\n"
+  },
+  "public_test": "from invoice import invoice\ndef test_regular():\n    assert invoice([(100, 2)], 0, 0)['total'] == 200\n",
+  "hidden_test": "import pytest\nfrom invoice import invoice\nfrom discount import apply_discount\ndef test_invalid():\n    with pytest.raises(ValueError): apply_discount(200,101)\ndef test_total():\n    assert invoice([(100,2)],25,10)=={'net':150,'tax':15,'total':165}\n    assert invoice([(199,1)],100,10)['total']==0\n",
+  "reference": {
+    "discount.py": "def apply_discount(total, percent):\n    if not 0 <= percent <= 100:\n        raise ValueError('invalid discount')\n    return total - total * percent // 100\n",
+    "invoice.py": "from pricing import line_total\nfrom discount import apply_discount\nfrom tax import tax_amount\n\ndef invoice(lines, percent=0, rate=0):\n    subtotal = sum(line_total(p, q) for p, q in lines)\n    net = apply_discount(subtotal, percent)\n    return {'net': net, 'tax': tax_amount(net, rate), 'total': net + tax_amount(net, rate)}\n"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-017",
+  "split": "dev",
+  "category": "multi-file",
+  "family": "etl",
+  "difficulty": "multi-file",
+  "prompt": "Exclude empty identifiers and negative amounts, retain zero amounts, and sum repeated IDs rather than overwriting previous totals.",
+  "source": {
+    "parse.py": "def parse(row):\n    return row['id'].strip(), int(row['amount'])\n",
+    "cleaner.py": "def clean(rows):\n    return [(key,amount) for key,amount in rows if key]\n",
+    "aggregate.py": "def totals(rows):\n    result={}\n    for key,amount in rows: result[key]=amount\n    return result\n",
+    "pipeline.py": "from parse import parse\nfrom cleaner import clean\nfrom aggregate import totals\n\ndef run(rows):\n    parsed=[]\n    for row in rows:\n        try: parsed.append(parse(row))\n        except (KeyError,ValueError,TypeError,AttributeError): continue\n    return totals(clean(parsed))\n"
+  },
+  "public_test": "from pipeline import run\ndef test_normal(): assert run([{'id':'a','amount':'3'}])=={'a':3}\n",
+  "hidden_test": "from pipeline import run\ndef test_grouping(): assert run([{'id':'a','amount':2},{'id':'a','amount':3},{'id':'a','amount':-1},{'id':'z','amount':0},{'id':'','amount':2}])=={'a':5,'z':0}\n",
+  "reference": {
+    "cleaner.py": "def clean(rows):\n    return [(key,amount) for key,amount in rows if key and amount >= 0]\n",
+    "aggregate.py": "def totals(rows):\n    result={}\n    for key,amount in rows: result[key]=result.get(key,0)+amount\n    return result\n"
+  }
+}

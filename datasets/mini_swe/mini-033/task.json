@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-033",
+  "split": "eval",
+  "category": "boundary",
+  "family": "job_queue",
+  "difficulty": "foundation",
+  "prompt": "Equal-priority jobs execute FIFO; higher numerical priority wins.",
+  "source": {
+    "priority.py": "def order_key(job): return (-job['priority'],-job['sequence'])\n",
+    "queue_store.py": "from priority import order_key\nclass Queue:\n    def __init__(self): self.jobs=[]; self.sequence=0\n    def put(self,name,priority):\n        self.jobs.append({'name':name,'priority':priority,'sequence':self.sequence});self.sequence+=1\n    def take(self):\n        if not self.jobs: return None\n        job=min(self.jobs,key=order_key);self.jobs.remove(job);return job\n",
+    "worker.py": "def execute(queue,handler):\n    job=queue.take()\n    if job is None: return None\n    return handler(job['name'])\n",
+    "api.py": "from worker import execute\n\ndef run_once(queue): return execute(queue,lambda name:name.upper())\n"
+  },
+  "public_test": "from queue_store import Queue\nfrom api import run_once\ndef test_one():\n    q=Queue();q.put('a',1);assert run_once(q)=='A'\n",
+  "hidden_test": "from queue_store import Queue\ndef test_fifo():\n    q=Queue();q.put('a',1);q.put('b',1);q.put('c',2)\n    assert [q.take()['name'] for _ in range(3)]==['c','a','b']\n",
+  "reference": {
+    "priority.py": "def order_key(job): return (-job['priority'],job['sequence'])\n"
+  }
+}

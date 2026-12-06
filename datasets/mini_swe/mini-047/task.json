@@ -1,0 +1,20 @@
+{
+  "instance_id": "mini-047",
+  "split": "eval",
+  "category": "multi-file",
+  "family": "deduplication",
+  "difficulty": "multi-file",
+  "prompt": "Deduplicate case-insensitive trimmed labels preserving the first original spelling and order, and remove whitespace-only entries.",
+  "source": {
+    "keys.py": "def key(value): return value.casefold()\n",
+    "unique.py": "from keys import key\n\ndef unique(values):\n    seen=set();result=[]\n    for value in values:\n        k=key(value)\n        if k not in seen: seen.add(k);result.append(value)\n    return result\n",
+    "filtering.py": "def nonblank(values): return [v for v in values if v]\n",
+    "service.py": "from unique import unique\nfrom filtering import nonblank\n\ndef labels(values): return unique(nonblank(values))\n"
+  },
+  "public_test": "from service import labels\ndef test_normal(): assert labels(['a','b'])==['a','b']\n",
+  "hidden_test": "from service import labels\ndef test_labels(): assert labels([' A ','a',' ','B','b'])==[' A ','B']\n",
+  "reference": {
+    "keys.py": "def key(value): return value.strip().casefold()\n",
+    "filtering.py": "def nonblank(values): return [v for v in values if v.strip()]\n"
+  }
+}

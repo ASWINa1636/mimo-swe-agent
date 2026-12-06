@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-016",
+  "split": "dev",
+  "category": "integration",
+  "family": "etl",
+  "difficulty": "integration",
+  "prompt": "Skip malformed input records with missing fields or invalid amounts without aborting the pipeline; keep valid records.",
+  "source": {
+    "parse.py": "def parse(row):\n    return row['id'].strip(), int(row['amount'])\n",
+    "cleaner.py": "def clean(rows):\n    return [(key,amount) for key,amount in rows if key and amount >= 0]\n",
+    "aggregate.py": "def totals(rows):\n    result={}\n    for key,amount in rows: result[key]=result.get(key,0)+amount\n    return result\n",
+    "pipeline.py": "from parse import parse\nfrom cleaner import clean\nfrom aggregate import totals\n\ndef run(rows):\n    parsed=[]\n    for row in rows:\n        try: parsed.append(parse(row))\n        except ValueError: continue\n    return totals(clean(parsed))\n"
+  },
+  "public_test": "from pipeline import run\ndef test_normal(): assert run([{'id':'a','amount':'3'}])=={'a':3}\n",
+  "hidden_test": "from pipeline import run\ndef test_invalid(): assert run([{}, {'id':None,'amount':1},{'id':'a','amount':None},{'id':'b','amount':'5'}])=={'b':5}\n",
+  "reference": {
+    "pipeline.py": "from parse import parse\nfrom cleaner import clean\nfrom aggregate import totals\n\ndef run(rows):\n    parsed=[]\n    for row in rows:\n        try: parsed.append(parse(row))\n        except (KeyError,ValueError,TypeError,AttributeError): continue\n    return totals(clean(parsed))\n"
+  }
+}

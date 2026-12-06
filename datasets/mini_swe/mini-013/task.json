@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-013",
+  "split": "dev",
+  "category": "integration",
+  "family": "sessions",
+  "difficulty": "integration",
+  "prompt": "Expired sessions must be removed when accessed; unknown tokens should return None without changing other sessions.",
+  "source": {
+    "clock.py": "def expired(now, deadline):\n    return now >= deadline\n",
+    "tokens.py": "import hashlib\n\ndef digest(token):\n    return hashlib.sha256(token.encode()).hexdigest()\n",
+    "store.py": "from tokens import digest\nclass Sessions:\n    def __init__(self): self.rows={}\n    def add(self,token,user,deadline): self.rows[digest(token)]=(user,deadline)\n    def get(self,token): return self.rows.get(digest(token))\n    def revoke(self,token): self.rows.pop(digest(token),None)\n",
+    "service.py": "from clock import expired\n\ndef authenticate(store,token,now):\n    row=store.get(token)\n    if row is None: return None\n    user,deadline=row\n    if expired(now,deadline):\n        return None\n    return user\n"
+  },
+  "public_test": "from store import Sessions\nfrom service import authenticate\ndef test_active():\n    s=Sessions(); s.add('abc','u',10)\n    assert authenticate(s,'abc',1)=='u'\n",
+  "hidden_test": "from store import Sessions\nfrom service import authenticate\ndef test_cleanup():\n    s=Sessions();s.add('a','u',1);s.add('b','v',9)\n    assert authenticate(s,'a',2) is None\n    assert s.get('a') is None and s.get('b')==('v',9)\n    assert authenticate(s,'missing',2) is None\n",
+  "reference": {
+    "service.py": "from clock import expired\n\ndef authenticate(store,token,now):\n    row=store.get(token)\n    if row is None: return None\n    user,deadline=row\n    if expired(now,deadline):\n        store.revoke(token)\n        return None\n    return user\n"
+  }
+}

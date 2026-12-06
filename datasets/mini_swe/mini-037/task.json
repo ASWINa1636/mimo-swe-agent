@@ -1,0 +1,19 @@
+{
+  "instance_id": "mini-037",
+  "split": "eval",
+  "category": "integration",
+  "family": "currency_ledger",
+  "difficulty": "integration",
+  "prompt": "Reject transfers to unknown destinations before debiting any account or writing a journal entry.",
+  "source": {
+    "money.py": "def valid_amount(cents): return type(cents) is int and cents>0\n",
+    "accounts.py": "class Accounts:\n    def __init__(self,balances): self.balances=dict(balances)\n    def exists(self,key): return key in self.balances\n    def debit(self,key,amount):\n        if self.balances[key]<amount: return False\n        self.balances[key]-=amount;return True\n    def credit(self,key,amount): self.balances[key]+=amount\n",
+    "journal.py": "class Journal:\n    def __init__(self): self.entries=[]\n    def append(self,src,dst,amount): self.entries.append((src,dst,amount))\n",
+    "transfer.py": "from money import valid_amount\n\ndef transfer(accounts,journal,src,dst,amount):\n    if not valid_amount(amount) or src==dst or not accounts.exists(src): return False\n    if not accounts.debit(src,amount): return False\n    accounts.credit(dst,amount);journal.append(src,dst,amount);return True\n"
+  },
+  "public_test": "from accounts import Accounts\nfrom journal import Journal\nfrom transfer import transfer\ndef test_success():\n    a=Accounts({'a':5,'b':0});j=Journal();assert transfer(a,j,'a','b',2);assert a.balances=={'a':3,'b':2}\n",
+  "hidden_test": "from accounts import Accounts\nfrom journal import Journal\nfrom transfer import transfer\ndef test_unknown():\n    a=Accounts({'a':5});j=Journal();assert transfer(a,j,'a','b',2) is False\n    assert a.balances=={'a':5} and j.entries==[]\n",
+  "reference": {
+    "transfer.py": "from money import valid_amount\n\ndef transfer(accounts,journal,src,dst,amount):\n    if not valid_amount(amount) or src==dst or not accounts.exists(src) or not accounts.exists(dst): return False\n    if not accounts.debit(src,amount): return False\n    accounts.credit(dst,amount);journal.append(src,dst,amount);return True\n"
+  }
+}
