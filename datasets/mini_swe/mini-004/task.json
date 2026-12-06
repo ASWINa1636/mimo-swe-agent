@@ -1,0 +1,15 @@
+{
+  "instance_id": "mini-004",
+  "split": "eval",
+  "category": "bug fix",
+  "prompt": "The TTL cache returns expired entries and does not remove them. Cache.get must return the supplied default for missing or expired keys and remove expired entries on access. A key expires when now is greater than or equal to its expiry time. Use the injected clock, preserve non-expiring entries, and allow cached None values. Keep set and get signatures unchanged.",
+  "source": {
+    "cache.py": "import time\n\nclass Cache:\n    def __init__(self, clock=time.monotonic):\n        self.clock = clock\n        self.entries = {}\n\n    def set(self, key, value, ttl=None):\n        expires = None if ttl is None else self.clock() + ttl\n        self.entries[key] = (value, expires)\n\n    def get(self, key, default=None):\n        if key not in self.entries:\n            return default\n        value, expires = self.entries[key]\n        return value\n",
+    "service.py": "def read_setting(cache, name):\n    return cache.get(name, 'unset')\n"
+  },
+  "public_test": "from cache import Cache\nfrom service import read_setting\n\ndef test_existing():\n    cache = Cache(clock=lambda: 5)\n    cache.set('x', 'on')\n    assert read_setting(cache, 'x') == 'on'\n    assert read_setting(cache, 'y') == 'unset'\n",
+  "hidden_test": "from cache import Cache\nfrom service import read_setting\n\ndef test_expiration_boundary():\n    now = [10]\n    cache = Cache(clock=lambda: now[0])\n    cache.set('key', 'value', ttl=3)\n    now[0] = 12.9\n    assert cache.get('key') == 'value'\n    now[0] = 13\n    assert read_setting(cache, 'key') == 'unset'\n    assert 'key' not in cache.entries\n\ndef test_zero_and_none():\n    cache = Cache(clock=lambda: 0)\n    cache.set('zero', 1, ttl=0)\n    cache.set('forever', None)\n    assert cache.get('zero', 7) == 7\n    assert cache.get('forever', 7) is None\n    assert 'forever' in cache.entries\n",
+  "reference": {
+    "cache.py": "import time\n\nclass Cache:\n    def __init__(self, clock=time.monotonic):\n        self.clock = clock\n        self.entries = {}\n\n    def set(self, key, value, ttl=None):\n        expires = None if ttl is None else self.clock() + ttl\n        self.entries[key] = (value, expires)\n\n    def get(self, key, default=None):\n        if key not in self.entries:\n            return default\n        value, expires = self.entries[key]\n        if expires is not None and self.clock() >= expires:\n            del self.entries[key]\n            return default\n        return value\n"
+  }
+}

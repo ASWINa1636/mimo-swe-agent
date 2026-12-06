@@ -1,0 +1,15 @@
+{
+  "instance_id": "mini-001",
+  "split": "dev",
+  "category": "boundary conditions",
+  "prompt": "The expense tracker accepts zero or negative amounts, and the summary crashes when a category has no expenses. Reject non-positive amounts with ValueError before modifying the ledger. Return 0 for an empty category; preserve existing successful behavior.",
+  "source": {
+    "ledger.py": "class Ledger:\n    def __init__(self):\n        self.entries = []\n\n    def add(self, category, amount):\n        self.entries.append((category, amount))\n\n    def average(self, category):\n        values = [amount for name, amount in self.entries if name == category]\n        return sum(values) / len(values)\n",
+    "report.py": "def category_report(ledger, category):\n    return {\"category\": category, \"average\": ledger.average(category)}\n"
+  },
+  "public_test": "from ledger import Ledger\nfrom report import category_report\n\ndef test_average():\n    ledger = Ledger()\n    ledger.add('food', 10)\n    ledger.add('food', 20)\n    assert category_report(ledger, 'food') == {'category': 'food', 'average': 15}\n",
+  "hidden_test": "import pytest\nfrom ledger import Ledger\nfrom report import category_report\n\n@pytest.mark.parametrize('amount', [0, -1, -20.5])\ndef test_invalid_amount(amount):\n    ledger = Ledger()\n    ledger.add('food', 5)\n    with pytest.raises(ValueError):\n        ledger.add('food', amount)\n    assert ledger.entries == [('food', 5)]\n\ndef test_missing_category():\n    ledger = Ledger()\n    assert ledger.average('missing') == 0\n    ledger.add('other', 12)\n    assert category_report(ledger, 'missing')['average'] == 0\n",
+  "reference": {
+    "ledger.py": "class Ledger:\n    def __init__(self):\n        self.entries = []\n\n    def add(self, category, amount):\n        if amount <= 0:\n            raise ValueError('Amount must be positive')\n        self.entries.append((category, amount))\n\n    def average(self, category):\n        values = [amount for name, amount in self.entries if name == category]\n        return sum(values) / len(values) if values else 0\n"
+  }
+}

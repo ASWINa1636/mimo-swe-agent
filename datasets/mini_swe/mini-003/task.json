@@ -1,0 +1,16 @@
+{
+  "instance_id": "mini-003",
+  "split": "eval",
+  "category": "feature",
+  "prompt": "Add optional case-insensitive search to the contact book. ContactBook.search(query, *, case_sensitive=True) must continue matching a substring in each contact name by default. If case_sensitive=False, use Unicode casefold matching. Preserve insertion order, return the original contact dictionaries, and return all contacts for an empty query. Update the search_contacts wrapper to accept and forward the same keyword argument.",
+  "source": {
+    "contacts.py": "class ContactBook:\n    def __init__(self, contacts):\n        self.contacts = list(contacts)\n\n    def search(self, query):\n        return [contact for contact in self.contacts if query in contact['name']]\n",
+    "api.py": "def search_contacts(book, query):\n    return book.search(query)\n"
+  },
+  "public_test": "from contacts import ContactBook\nfrom api import search_contacts\n\ndef test_existing_search():\n    book = ContactBook([{'name': 'Alice'}, {'name': 'ALICE'}])\n    assert search_contacts(book, 'Ali') == [{'name': 'Alice'}]\n    assert search_contacts(book, '') == book.contacts\n",
+  "hidden_test": "from contacts import ContactBook\nfrom api import search_contacts\n\ndef test_casefold_and_order():\n    contacts = [{'name': 'Stra\u00dfe', 'id': 1}, {'name': 'Other'}, {'name': 'STRASSE', 'id': 2}]\n    book = ContactBook(contacts)\n    result = book.search('strasse', case_sensitive=False)\n    assert result == [contacts[0], contacts[2]]\n    assert result[0] is contacts[0]\n\ndef test_wrapper_and_default():\n    book = ContactBook([{'name': 'AbC'}, {'name': 'abc'}])\n    assert search_contacts(book, 'ABC', case_sensitive=False) == book.contacts\n    assert search_contacts(book, 'abc', case_sensitive=True) == [{'name': 'abc'}]\n    assert book.search('', case_sensitive=False) == book.contacts\n",
+  "reference": {
+    "contacts.py": "class ContactBook:\n    def __init__(self, contacts):\n        self.contacts = list(contacts)\n\n    def search(self, query, *, case_sensitive=True):\n        if case_sensitive:\n            return [contact for contact in self.contacts if query in contact['name']]\n        return [contact for contact in self.contacts if query.casefold() in contact['name'].casefold()]\n",
+    "api.py": "def search_contacts(book, query, *, case_sensitive=True):\n    return book.search(query, case_sensitive=case_sensitive)\n"
+  }
+}

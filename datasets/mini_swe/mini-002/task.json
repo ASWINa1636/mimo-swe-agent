@@ -1,0 +1,16 @@
+{
+  "instance_id": "mini-002",
+  "split": "dev",
+  "category": "multi-file bug",
+  "prompt": "The inventory order service can report success for zero or negative quantities and can reduce stock partially when a later order line is invalid. Inventory.reserve must return False without changing stock for non-positive quantities or insufficient stock. place_order must return False without changing any stock if any order line cannot be reserved (including repeated SKUs); successful orders and empty orders must still return True.",
+  "source": {
+    "inventory.py": "class Inventory:\n    def __init__(self, stock):\n        self.stock = dict(stock)\n\n    def reserve(self, sku, quantity):\n        if self.stock.get(sku, 0) < quantity:\n            return False\n        self.stock[sku] = self.stock.get(sku, 0) - quantity\n        return True\n",
+    "orders.py": "def place_order(inventory, lines):\n    for sku, quantity in lines:\n        if not inventory.reserve(sku, quantity):\n            return False\n    return True\n"
+  },
+  "public_test": "from inventory import Inventory\nfrom orders import place_order\n\ndef test_success():\n    inv = Inventory({'a': 5, 'b': 2})\n    assert place_order(inv, [('a', 2), ('b', 1)]) is True\n    assert inv.stock == {'a': 3, 'b': 1}\n",
+  "hidden_test": "import pytest\nfrom inventory import Inventory\nfrom orders import place_order\n\n@pytest.mark.parametrize('quantity', [0, -2])\ndef test_invalid_reserve(quantity):\n    inv = Inventory({'a': 4})\n    assert inv.reserve('a', quantity) is False\n    assert inv.stock == {'a': 4}\n\n@pytest.mark.parametrize('lines', [[('a', 2), ('b', 5)], [('a', 2), ('a', 3)], [('a', 2), ('a', -1)], [('a', 1), ('missing', 1)]])\ndef test_atomic(lines):\n    inv = Inventory({'a': 4, 'b': 1})\n    assert place_order(inv, lines) is False\n    assert inv.stock == {'a': 4, 'b': 1}\n\ndef test_repeated_and_empty():\n    inv = Inventory({'a': 4})\n    assert place_order(inv, []) is True\n    assert place_order(inv, [('a', 1), ('a', 2)]) is True\n    assert inv.stock == {'a': 1}\n",
+  "reference": {
+    "inventory.py": "class Inventory:\n    def __init__(self, stock):\n        self.stock = dict(stock)\n\n    def reserve(self, sku, quantity):\n        if quantity <= 0 or self.stock.get(sku, 0) < quantity:\n            return False\n        self.stock[sku] = self.stock.get(sku, 0) - quantity\n        return True\n",
+    "orders.py": "def place_order(inventory, lines):\n    snapshot = inventory.stock.copy()\n    for sku, quantity in lines:\n        if not inventory.reserve(sku, quantity):\n            inventory.stock.clear()\n            inventory.stock.update(snapshot)\n            return False\n    return True\n"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "instance_id": "mini-005",
+  "split": "eval",
+  "category": "multi-file integration",
+  "prompt": "Add pagination to the book catalog. Catalog.list_books(page=1, page_size=None) returns all books when page_size is None. With a positive integer page_size, return the requested 1-based slice in insertion order, including an empty list for pages beyond the end. Reject non-integer (including bool) or non-positive page and non-None page_size with ValueError, even when page_size is None for an invalid page. Update the list_response wrapper to accept and forward these parameters; keep its count equal to the number of returned items and preserve its existing dictionary shape.",
+  "source": {
+    "catalog.py": "class Catalog:\n    def __init__(self, books):\n        self.books = list(books)\n\n    def list_books(self):\n        return list(self.books)\n",
+    "api.py": "def list_response(catalog):\n    items = catalog.list_books()\n    return {'items': items, 'count': len(items)}\n"
+  },
+  "public_test": "from catalog import Catalog\nfrom api import list_response\n\ndef test_existing():\n    catalog = Catalog(['A', 'B', 'C'])\n    assert list_response(catalog) == {'items': ['A', 'B', 'C'], 'count': 3}\n",
+  "hidden_test": "import pytest\nfrom catalog import Catalog\nfrom api import list_response\n\ndef test_pagination():\n    cat = Catalog(['A', 'B', 'C', 'D', 'E'])\n    assert cat.list_books(page=2, page_size=2) == ['C', 'D']\n    assert list_response(cat, page=3, page_size=2) == {'items': ['E'], 'count': 1}\n    assert list_response(cat, page=4, page_size=2) == {'items': [], 'count': 0}\n    assert cat.list_books(page=2) == cat.books\n    assert cat.list_books() is not cat.books\n\n@pytest.mark.parametrize('page,size', [(0, 2), (-1, None), (True, 2), (1.5, 2), (1, 0), (1, -2), (1, False), (1, '2')])\ndef test_invalid(page, size):\n    with pytest.raises(ValueError):\n        Catalog(['a']).list_books(page=page, page_size=size)\n",
+  "reference": {
+    "catalog.py": "class Catalog:\n    def __init__(self, books):\n        self.books = list(books)\n\n    def list_books(self, page=1, page_size=None):\n        if type(page) is not int or page <= 0:\n            raise ValueError('Invalid page')\n        if page_size is None:\n            return list(self.books)\n        if type(page_size) is not int or page_size <= 0:\n            raise ValueError('Invalid page size')\n        start = (page - 1) * page_size\n        return self.books[start:start + page_size]\n",
+    "api.py": "def list_response(catalog, page=1, page_size=None):\n    items = catalog.list_books(page=page, page_size=page_size)\n    return {'items': items, 'count': len(items)}\n"
+  }
+}
