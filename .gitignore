@@ -32,3 +32,5 @@ __pycache__/
 
 # Temporary recovery scripts
 recover_demo_pr.py
+
+recover_demo_pr_v2.py
